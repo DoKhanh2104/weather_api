@@ -1,0 +1,71 @@
+services:
+  db:
+    image: postgres:alpine
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    ports: ["5432:5432"]
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+
+  ingestion:
+    build: ./backend/ingestion
+    restart: always
+    env_file: .env
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    ports: ["8001:8001"]
+    depends_on:
+      - db
+
+  prediction:
+    build: ./backend/service_prediction
+    restart: always
+    env_file: .env
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    depends_on:
+      - db
+
+  clustering:
+    build: ./backend/service_clustering
+    restart: always
+    env_file: .env
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    depends_on:
+      - db
+
+  analysis:
+    build: ./backend/service_analysis
+    restart: always
+    env_file: .env
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    depends_on:
+      - db
+
+  api:
+    build: ./backend/api
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    depends_on:
+      - db
+
+  frontend:
+    image: nginx
+    restart: always
+    ports: ["8501:80"]
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:

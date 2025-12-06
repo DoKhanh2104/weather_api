@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>WeatherPro - Analytics</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+</head>
+
+<body>
+    <div id="loading">
+        <div class="spinner-grow text-primary"></div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">WeatherPro Analytics</a>
+            <div class="navbar-nav me-auto">
+                <a class="nav-link" href="index.html">Dashboard</a>
+                <a class="nav-link active" href="analytics.html">Phân tích sâu</a>
+                <a class="nav-link" href="report.html">Báo cáo</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 90px;">
+        <!-- 1. Resampling: 3 line chart -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span>
+                            <i class="fa-solid fa-calendar-days me-2"></i>
+                            Phân tích Chuỗi thời gian (Line chart)
+                            <small class="text-muted ms-2">
+                                Ngày: 7 ngày • Tuần: 30 ngày • Tháng: 90 ngày
+                            </small>
+                        </span>
+                        <select class="form-select w-auto form-select-sm" id="resampleMetric"
+                            onchange="renderResample()">
+                            <option value="temp">Nhiệt độ</option>
+                            <option value="humid">Độ ẩm</option>
+                            <option value="wind">Gió</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h6 class="text-center text-muted">Theo Ngày (7 ngày gần nhất)</h6>
+                            <div id="c-daily" style="height:250px"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-center text-muted">Theo Tuần (30 ngày gần nhất)</h6>
+                            <div id="c-weekly" style="height:250px"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-center text-muted">Theo Tháng (90 ngày gần nhất)</h6>
+                            <div id="c-monthly" style="height:250px"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Trend & Seasonal (giữa temp và humid, như hình) -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span><i class="fa-solid fa-arrow-trend-up me-2"></i>Trend Analysis (Monthly Resampling)</span>
+                    </div>
+                    <div id="chart-trend" style="height: 400px;"></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span><i class="fa-solid fa-calendar-days me-2"></i>Seasonal Patterns</span>
+                    </div>
+                    <div id="chart-seasonal" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Histogram theo thời gian -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span><i class="fa-solid fa-chart-column me-2"></i>Histogram theo thời gian</span>
+                        <select class="form-select w-auto form-select-sm" id="histMetric" onchange="renderHistograms()">
+                            <option value="temp">Nhiệt độ</option>
+                            <option value="humid">Độ ẩm</option>
+                            <option value="wind">Gió</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h6 class="text-center text-muted">Histogram Ngày</h6>
+                            <div id="h-daily" style="height:300px"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-center text-muted">Histogram Tuần</h6>
+                            <div id="h-weekly" style="height:300px"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-center text-muted">Histogram Tháng</h6>
+                            <div id="h-monthly" style="height:300px"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Correlation & Scatter (scatter có combobox 7/30/90 ngày) -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span><i class="fa-solid fa-magnet me-2"></i>Ma trận Tương quan</span>
+                    </div>
+                    <div id="c-corr" style="height: 400px;"></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span><i class="fa-solid fa-braille me-2"></i>Phân tán (Scatter Plot)</span>
+                        <select class="form-select form-select-sm w-auto" id="scatterRange"
+                            onchange="renderCorrelation()">
+                            <option value="7">7 ngày</option>
+                            <option value="30">30 ngày</option>
+                            <option value="90" selected>90 ngày</option>
+                        </select>
+                    </div>
+                    <div id="c-scatter" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        function redrawAllAnalytics() {
+            renderResample();
+            renderHistograms();
+            renderTrendChart();
+            renderSeasonalChart();
+            renderCorrelation();
+        }
+
+        initApp(() => {
+            redrawAllAnalytics();
+        });
+
+        // 1. Resampling: 3 line chart với 7/30/90 ngày (mỗi ngày 1 điểm)
+        function renderResample() {
+            const metric = document.getElementById('resampleMetric').value;
+            const color =
+                metric === 'temp' ? '#e74c3c' :
+                    metric === 'humid' ? '#3498db' :
+                        '#2ecc71';
+
+            const allData = getDataForCharts ? getDataForCharts() : RAW_DATA;
+            if (!allData || !allData.length) return;
+
+            const now = new Date();
+
+            // helper: lấy data từ N ngày trước, resample theo day
+            function getResampledLastNDays(days) {
+                const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+                const filtered = allData.filter(d => new Date(d.timestamp) >= from);
+                return resampleData(filtered, 'day', metric); // 1 điểm / ngày
+            }
+
+            // 7 / 30 / 90 ngày gần nhất → resample theo day
+            const d7 = getResampledLastNDays(7);
+            const d30 = getResampledLastNDays(30);
+            const d90 = getResampledLastNDays(90);
+
+            // Line chart 7 ngày
+            Plotly.newPlot('c-daily', [{
+                x: d7.x,
+                y: d7.y,
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color, width: 2 }
+            }], {
+                margin: { t: 10, b: 30, l: 40, r: 10 },
+                xaxis: { title: '7 Ngày', type: 'date' },
+                yaxis: { title: metric }
+            }, { responsive: true });
+
+            // Line chart 30 ngày
+            Plotly.newPlot('c-weekly', [{
+                x: d30.x,
+                y: d30.y,
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color, width: 2 }
+            }], {
+                margin: { t: 10, b: 30, l: 40, r: 10 },
+                xaxis: { title: '30 ngày gần nhất', type: 'date' },
+                yaxis: { title: metric }
+            }, { responsive: true });
+
+            // Line chart 90 ngày
+            Plotly.newPlot('c-monthly', [{
+                x: d90.x,
+                y: d90.y,
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#f1c40f', width: 2 }
+            }], {
+                margin: { t: 10, b: 30, l: 40, r: 10 },
+                xaxis: { title: '90 ngày gần nhất', type: 'date' },
+                yaxis: { title: metric }
+            }, { responsive: true });
+        }
+
+        // 2. Histogram
+        function renderHistograms() {
+            const metric = document.getElementById('histMetric').value;
+            const data = getDataForCharts ? getDataForCharts() : RAW_DATA;
+
+            const d = resampleData(data, 'day', metric);
+            const w = resampleData(data, 'week', metric);
+            const m = resampleData(data, 'month', metric);
+
+            const color = metric === 'temp' ? '#e74c3c'
+                : metric === 'humid' ? '#3498db'
+                    : '#2ecc71';
+
+            Plotly.newPlot('h-daily', [{
+                x: d.y, type: 'histogram', marker: { color }, nbinsx: 20
+            }], {
+                margin: { t: 10, b: 30, l: 40, r: 10 },
+                xaxis: { title: metric === 'temp' ? '°C' : metric === 'humid' ? '%' : 'm/s' }
+            }, { responsive: true });
+
+            Plotly.newPlot('h-weekly', [{
+                x: w.y, type: 'histogram', marker: { color }, nbinsx: 15
+            }], {
+                margin: { t: 10, b: 30, l: 40, r: 10 },
+                xaxis: { title: metric === 'temp' ? '°C' : metric === 'humid' ? '%' : 'm/s' }
+            }, { responsive: true });
+
+            Plotly.newPlot('h-monthly', [{
+                x: m.y, type: 'histogram', marker: { color }, nbinsx: 10
+            }], {
+                margin: { t: 10, b: 30, l: 40, r: 10 },
+                xaxis: { title: metric === 'temp' ? '°C' : metric === 'humid' ? '%' : 'm/s' }
+            }, { responsive: true });
+        }
+
+        // 3. Trend Analysis (Monthly Resampling) – Temperature & Humidity (x2 số điểm)
+        function renderTrendChart() {
+            const data = getDataForCharts ? getDataForCharts() : RAW_DATA;
+            if (!data || !data.length) return;
+
+            // Gom theo tháng YYYY-MM
+            const monthly = {};
+            data.forEach(d => {
+                const month = new Date(d.timestamp).toISOString().slice(0, 7); // YYYY-MM
+                if (!monthly[month]) monthly[month] = { temp: [], humid: [] };
+                monthly[month].temp.push(d.temp);
+                monthly[month].humid.push(d.humid);
+            });
+
+            const months = Object.keys(monthly).sort();
+            if (months.length === 0) return;
+
+            const tempMonthly = months.map(m => {
+                const arr = monthly[m].temp;
+                return arr.reduce((a, b) => a + b, 0) / arr.length;
+            });
+            const humidMonthly = months.map(m => {
+                const arr = monthly[m].humid;
+                return arr.reduce((a, b) => a + b, 0) / arr.length;
+            });
+
+            // Tạo trục x “logic” 0..n-1
+            const baseX = tempMonthly.map((_, i) => i);
+
+            // Hàm nội suy để x2 số điểm
+            function doublePoints(xArr, yArr) {
+                const newX = [];
+                const newY = [];
+                for (let i = 0; i < xArr.length - 1; i++) {
+                    const x0 = xArr[i];
+                    const x1 = xArr[i + 1];
+                    const y0 = yArr[i];
+                    const y1 = yArr[i + 1];
+
+                    newX.push(x0);
+                    newY.push(y0);
+
+                    // điểm giữa
+                    const xm = (x0 + x1) / 2;
+                    const ym = (y0 + y1) / 2;
+                    newX.push(xm);
+                    newY.push(ym);
+                }
+                // thêm điểm cuối
+                newX.push(xArr[xArr.length - 1]);
+                newY.push(yArr[yArr.length - 1]);
+                return { x: newX, y: newY };
+            }
+
+            const tempDoubled = doublePoints(baseX, tempMonthly);
+            const humidDoubled = doublePoints(baseX, humidMonthly);
+
+            const traces = [
+                {
+                    x: tempDoubled.x,
+                    y: tempDoubled.y,
+                    name: 'Temperature (°C)',
+                    mode: 'lines+markers',
+                    line: { color: '#3498db', width: 1.8 },
+                    marker: { size: 7, symbol: 'circle' }
+                },
+                {
+                    x: humidDoubled.x,
+                    y: humidDoubled.y,
+                    name: 'Humidity (%)',
+                    mode: 'lines+markers',
+                    line: { color: '#2ecc71', width: 1.8 },
+                    marker: { size: 7, symbol: 'circle' }
+                }
+            ];
+
+            // Dùng tên tháng làm custom ticktext
+            const tickvals = baseX;      // 0,1,2,... số tháng
+            const ticktext = months;     // "2025-01", "2025-02", ...
+
+            Plotly.newPlot('chart-trend', traces, {
+                margin: { t: 30, b: 60, l: 60, r: 20 },
+                xaxis: {
+                    title: 'Month',
+                    tickvals,
+                    ticktext
+                },
+                yaxis: { title: 'Value' },
+                legend: { orientation: 'h', y: -0.2 },
+                hovermode: 'x unified'
+            }, { responsive: true });
+        }
+
+        // 4. Seasonal Patterns – Avg Temperature & Avg Humidity theo mùa (x2 số điểm)
+        function renderSeasonalChart() {
+            const data = getDataForCharts ? getDataForCharts() : RAW_DATA;
+            if (!data || !data.length) return;
+
+            const seasonalBuckets = {
+                'Spring 2025': { temp: [], humid: [] },
+                'Summer 2025': { temp: [], humid: [] },
+                'Fall 2025': { temp: [], humid: [] },
+                'Winter 2025': { temp: [], humid: [] }
+            };
+
+            data.forEach(d => {
+                const date = new Date(d.timestamp);
+                const month = date.getMonth() + 1;
+                let seasonLabel;
+                if (month >= 3 && month <= 5) seasonLabel = 'Spring 2025';
+                else if (month >= 6 && month <= 8) seasonLabel = 'Summer 2025';
+                else if (month >= 9 && month <= 11) seasonLabel = 'Fall 2025';
+                else seasonLabel = 'Winter 2025';
+
+                seasonalBuckets[seasonLabel].temp.push(d.temp);
+                seasonalBuckets[seasonLabel].humid.push(d.humid);
+            });
+
+            const seasons = Object.keys(seasonalBuckets); // [Spring, Summer, Fall, Winter]
+            const tempAvg = seasons.map(s => {
+                const arr = seasonalBuckets[s].temp;
+                return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+            });
+            const humidAvg = seasons.map(s => {
+                const arr = seasonalBuckets[s].humid;
+                return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+            });
+
+            // baseX: 0..3
+            const baseX = tempAvg.map((_, i) => i);
+
+            function doublePointsCategorical(xArr, yArr, labels) {
+                const newX = [];
+                const newY = [];
+                const newLabelIndex = []; // để map ticktext
+
+                for (let i = 0; i < xArr.length - 1; i++) {
+                    const x0 = xArr[i];
+                    const x1 = xArr[i + 1];
+                    const y0 = yArr[i];
+                    const y1 = yArr[i + 1];
+
+                    // điểm mùa gốc
+                    newX.push(x0);
+                    newY.push(y0);
+                    newLabelIndex.push(i); // trỏ về season i
+
+                    // điểm giữa 2 mùa
+                    const xm = (x0 + x1) / 2;
+                    const ym = (y0 + y1) / 2;
+                    newX.push(xm);
+                    newY.push(ym);
+                    newLabelIndex.push(null); // điểm giữa: không cần label
+                }
+                // thêm mùa cuối
+                newX.push(xArr[xArr.length - 1]);
+                newY.push(yArr[yArr.length - 1]);
+                newLabelIndex.push(xArr.length - 1);
+
+                return { x: newX, y: newY, labelIndex: newLabelIndex };
+            }
+
+            const tempDoubled = doublePointsCategorical(baseX, tempAvg, seasons);
+            const humidDoubled = doublePointsCategorical(baseX, humidAvg, seasons);
+
+            // tick chỉ hiển thị tại vị trí mùa gốc (0,1,2,3)
+            const tickvals = baseX;
+            const ticktext = seasons;
+
+            const traces = [
+                {
+                    x: tempDoubled.x,
+                    y: tempDoubled.y,
+                    name: 'Avg Temperature (°C)',
+                    mode: 'lines+markers',
+                    line: { color: '#3498db', width: 2 },
+                    marker: { size: 9, symbol: 'circle' }
+                },
+                {
+                    x: humidDoubled.x,
+                    y: humidDoubled.y,
+                    name: 'Avg Humidity (%)',
+                    mode: 'lines+markers',
+                    line: { color: '#2980b9', width: 2 },
+                    marker: { size: 9, symbol: 'circle' }
+                }
+            ];
+
+            Plotly.newPlot('chart-seasonal', traces, {
+                margin: { t: 30, b: 60, l: 60, r: 20 },
+                xaxis: {
+                    title: '',
+                    tickvals,
+                    ticktext
+                },
+                yaxis: { title: 'Average Value', rangemode: 'tozero' },
+                legend: { orientation: 'h', y: -0.2 },
+                hovermode: 'x unified'
+            }, { responsive: true });
+        }
+        // 5. Correlation + Scatter với combobox 7/30/90 ngày cho scatter
+        function renderCorrelation() {
+            const dataAll = getDataForCharts ? getDataForCharts() : RAW_DATA;
+            if (!dataAll || !dataAll.length) return;
+
+            const keys = ['temp', 'humid', 'press', 'wind'];
+
+            // Heatmap correlation (full data)
+            const matrix = [];
+            for (let i = 0; i < keys.length; i++) {
+                const r = [];
+                for (let j = 0; j < keys.length; j++) {
+                    r.push(
+                        calculateCorrelation(
+                            dataAll.map(d => d[keys[i]]),
+                            dataAll.map(d => d[keys[j]])
+                        )
+                    );
+                }
+                matrix.push(r);
+            }
+
+            Plotly.newPlot('c-corr', [{
+                z: matrix,
+                x: keys,
+                y: keys,
+                type: 'heatmap',
+                colorscale: 'RdBu',
+                zmin: -1,
+                zmax: 1
+            }], { margin: { t: 10, l: 60, r: 10, b: 40 } }, { responsive: true });
+
+            // Scatter: lọc theo 7 / 30 / 90 ngày
+            const rangeSel = document.getElementById('scatterRange');
+            const days = rangeSel ? parseInt(rangeSel.value, 10) : 90;
+
+            const now = new Date();
+            const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+
+            const dataRange = dataAll.filter(d => new Date(d.timestamp) >= from);
+            const scatterData = dataRange.length ? dataRange : dataAll;
+
+            const t = scatterData.map(d => d.temp);
+            const h = scatterData.map(d => d.humid);
+
+            Plotly.newPlot('c-scatter', [{
+                x: t,
+                y: h,
+                mode: 'markers',
+                type: 'scatter',
+                marker: { color: t, colorscale: 'Portland', size: 4 }
+            }], {
+                xaxis: { title: 'Nhiệt độ (°C)' },
+                yaxis: { title: 'Độ ẩm (%)' },
+                margin: { t: 10, l: 50, r: 10, b: 40 }
+            }, { responsive: true });
+        }
+    </script>
+</body>
+
+</html>

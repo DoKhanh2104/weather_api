@@ -1,0 +1,166 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
+:root {
+    --primary: #2c3e50;
+    --accent: #3498db;
+    --bg: #f4f6f9;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background-color: var(--bg);
+    color: #333;
+    padding-bottom: 50px;
+}
+
+/* Navbar đẹp */
+.navbar {
+    background: linear-gradient(to right, #141E30, #243B55);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-size: 1.5rem;
+}
+
+.nav-link {
+    color: rgba(255, 255, 255, 0.7) !important;
+    font-weight: 500;
+    margin-right: 15px;
+    transition: 0.3s;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: #fff !important;
+    transform: translateY(-2px);
+}
+
+.nav-link.active {
+    border-bottom: 3px solid var(--accent);
+}
+
+/* Card Box */
+.card-box {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s, box-shadow 0.3s;
+    border: none;
+}
+
+.card-box:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* KPI Cards Styles */
+.kpi-card {
+    position: relative;
+    overflow: hidden;
+    color: white;
+    border-radius: 15px;
+}
+
+.kpi-temp {
+    background: linear-gradient(135deg, #ff9966, #ff5e62);
+}
+
+.kpi-pred {
+    background: linear-gradient(135deg, #a18cd1, #fbc2eb);
+}
+
+.kpi-humid {
+    background: linear-gradient(135deg, #89f7fe, #66a6ff);
+}
+
+.kpi-stat {
+    background: linear-gradient(135deg, #84fab0, #8fd3f4);
+}
+
+.kpi-cluster {
+    background: linear-gradient(135deg, #667eea, #764ba2) !important;
+    color: white !important;
+}
+
+.kpi-cluster .kpi-label,
+.kpi-cluster .kpi-value,
+.kpi-cluster .kpi-sub {
+    color: white !important;
+}
+
+.kpi-value {
+    font-size: 2.8rem;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.2;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.kpi-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+}
+
+.kpi-sub {
+    font-size: 0.8rem;
+    opacity: 0.8;
+    margin-top: 5px;
+}
+
+.kpi-icon {
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 4rem;
+    opacity: 0.2;
+}
+
+/* Chart Header */
+.chart-header {
+    border-left: 5px solid var(--accent);
+    padding-left: 15px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--primary);
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Loading Overlay */
+#loading {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.95);
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+/* Small controls (filter) */
+.filter-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.filter-bar input[type="date"] {
+    max-width: 170px;
+}

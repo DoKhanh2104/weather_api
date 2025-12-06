@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>WeatherPro - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css?v=20251203">
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+</head>
+
+<body>
+    <div id="loading">
+        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#"><i class="fa-solid fa-bolt"></i> WeatherPro</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link active" href="index.html">📊 Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="analytics.html">📈 Phân tích sâu</a></li>
+                    <li class="nav-item"><a class="nav-link" href="report.html">📑 Báo cáo</a></li>
+                </ul>
+                <button class="btn btn-success btn-sm fw-bold shadow-sm me-2" onclick="triggerRefresh()">🔄 Làm
+                    mới</button>
+                <button class="btn btn-warning btn-sm fw-bold shadow-sm" onclick="triggerCrawl()">⚡ Cào ngay</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 90px;">
+        <!-- Hàng 1: 3 KPI chính -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-4 col-md-4">
+                <div class="card-box kpi-card kpi-temp p-3">
+                    <div class="kpi-label">Nhiệt độ hiện tại</div>
+                    <div class="kpi-value" id="val-temp">--</div>
+                    <div class="kpi-sub">Cảm biến thực tế</div>
+                    <i class="fa-solid fa-temperature-half kpi-icon"></i>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-4">
+                <div class="card-box kpi-card kpi-pred p-3">
+                    <div class="kpi-label">Dự báo 24h tới</div>
+                    <div class="kpi-value" id="val-pred">--</div>
+                    <div class="kpi-sub">AI Prediction Model</div>
+                    <i class="fa-solid fa-wand-magic-sparkles kpi-icon"></i>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-4">
+                <div class="card-box kpi-card kpi-humid p-3">
+                    <div class="kpi-label">Độ ẩm không khí</div>
+                    <div class="kpi-value" id="val-humid">--</div>
+                    <div class="kpi-sub">Độ ẩm tương đối</div>
+                    <i class="fa-solid fa-droplet kpi-icon"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hàng 2: 2 KPI AI -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-6 col-md-6">
+                <div class="card-box kpi-card kpi-stat p-3">
+                    <div class="kpi-label">Trạng thái hiện tại</div>
+                    <div class="kpi-value" id="val-status" style="font-size: 2.2rem; margin-top: 5px;">--</div>
+                    <div class="kpi-sub">Phân tích tự động</div>
+                    <i class="fa-solid fa-server kpi-icon"></i>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6">
+                <div class="card-box kpi-card kpi-cluster p-3">
+                    <div class="kpi-label">Phân loại thời tiết</div>
+                    <div class="kpi-value" id="val-cluster" style="font-size: 2.2rem; margin-top: 5px;">--</div>
+                    <div class="kpi-sub">AI Clustering</div>
+                    <i class="fa-solid fa-bullseye kpi-icon"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hàng 3: main chart + gauge -->
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span><i class="fa-solid fa-chart-line me-2"></i>Diễn biến 24 giờ qua</span>
+                        <select class="form-select form-select-sm w-auto border-primary" id="mainMetric"
+                            onchange="renderMainChart()">
+                            <option value="temp">Nhiệt độ (°C)</option>
+                            <option value="humid">Độ ẩm (%)</option>
+                            <option value="press">Áp suất (hPa)</option>
+                            <option value="wind">Gió (m/s)</option>
+                        </select>
+                    </div>
+                    <div id="chart-main" style="height: 400px;"></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card-box">
+                    <div class="chart-header"><span><i class="fa-solid fa-gauge-high me-2"></i>Đồng hồ Dự báo</span>
+                    </div>
+                    <div id="chart-gauge" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hàng 4: so sánh 4 biến + histogram -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card-box">
+                    <div class="chart-header">
+                        <span><i class="fa-solid fa-layer-group me-2"></i>So sánh 24h: Nhiệt độ, Độ ẩm, Gió, Áp
+                            suất</span>
+                    </div>
+                    <div id="chart-multi-line" style="height: 350px;"></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card-box">
+                    <div class="chart-header"><span><i class="fa-solid fa-chart-bar me-2"></i>Phân phối Nhiệt độ
+                            (Histogram)</span></div>
+                    <div id="chart-hist" style="height: 350px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js?v=20251203"></script>
+    <script>
+        window.renderPage = (data, predData, analData) => {
+            if (RAW_DATA.length > 0) {
+                const last = RAW_DATA[RAW_DATA.length - 1];
+
+                // KPI
+                document.getElementById('val-temp').innerText = last.temp + "°C";
+                document.getElementById('val-humid').innerText = last.humid + "%";
+
+                if (predData && predData.forecast_temp_24h) {
+                    document.getElementById('val-pred').innerText =
+                        predData.forecast_temp_24h.toFixed(1) + "°C";
+                } else {
+                    document.getElementById('val-pred').innerText = "--";
+                }
+
+                document.getElementById('val-status').innerText =
+                    analData.status || (data.analysis && data.analysis.status) || "--";
+
+                // Hiển thị phân loại clustering
+                document.getElementById('val-cluster').innerText =
+                    (data.analysis && data.analysis.cluster_desc) || "--";
+
+                renderMainChart();
+                renderGauge(last.temp, predData ? predData.forecast_temp_24h : 0);
+                renderExtraCharts();
+            }
+        };
+
+        initApp(window.renderPage);
+
+        // Function để làm mới dữ liệu
+        async function triggerRefresh() {
+            const btn = document.querySelector('.btn-success');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Đang làm mới...';
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/refresh`, { method: 'POST' });
+                const json = await res.json();
+                if (json.status === 'success') {
+                    console.log("Refreshed: " + json.message);
+                    const currentCallback = window.renderPage || null;
+                    await initApp(currentCallback);
+                } else {
+                    alert("Lỗi: " + json.message);
+                }
+            } catch (e) {
+                alert("Lỗi: " + e);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '🔄 Làm mới';
+                }
+            }
+        }
+
+        function renderMainChart() {
+            const metric = document.getElementById('mainMetric').value;
+            const now = new Date();
+            const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+            const recentData = RAW_DATA.filter(d => new Date(d.timestamp) >= oneDayAgo);
+            const plotData = recentData.length > 0 ? recentData : RAW_DATA.slice(-20);
+
+            const x = plotData.map(d => d.timestamp);
+            const y = plotData.map(d => d[metric]);
+
+            let color = '#ff6b6b';
+            if (metric === 'humid') color = '#48dbfb';
+            if (metric === 'wind') color = '#1dd1a1';
+            if (metric === 'press') color = '#feca57';
+
+            Plotly.newPlot('chart-main', [{
+                x,
+                y,
+                type: 'scatter',
+                mode: 'lines',          // <-- chỉ vẽ line
+                line: { color, width: 3 }
+            }], {
+                margin: { t: 10, b: 30, l: 40, r: 10 },
+                xaxis: { title: '' },
+                yaxis: {
+                    title:
+                        metric === 'temp' ? 'Nhiệt độ (°C)' :
+                            metric === 'humid' ? 'Độ ẩm (%)' :
+                                metric === 'press' ? 'Áp suất (hPa)' :
+                                    'Gió (m/s)'
+                }
+            }, { responsive: true });
+        }
+
+        function renderGauge(curr, pred) {
+            Plotly.newPlot('chart-gauge', [{
+                type: "indicator",
+                mode: "gauge+number+delta",
+                value: pred,
+                title: { text: "Dự báo (Next 24h)", font: { size: 16 } },
+                delta: { reference: curr, increasing: { color: "#ff6b6b" } },
+                gauge: {
+                    axis: { range: [0, 50] },
+                    bar: { color: "#6c5ce7" },
+                    steps: [
+                        { range: [0, 15], color: "#74b9ff" },
+                        { range: [15, 35], color: "#55efc4" },
+                        { range: [35, 50], color: "#ff7675" }
+                    ]
+                }
+            }], { margin: { t: 40, b: 20 } }, { responsive: true });
+        }
+
+        function renderExtraCharts() {
+            const now = new Date();
+            const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            const recentData = RAW_DATA.filter(d => new Date(d.timestamp) >= oneDayAgo);
+            const plotData = recentData.length > 0 ? recentData : RAW_DATA.slice(-50);
+
+            const time = plotData.map(d => d.timestamp);
+
+            // Multi-line: temp, humid, wind, press
+            const traceTemp = {
+                x: time,
+                y: plotData.map(d => d.temp),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Nhiệt độ (°C)',
+                line: { color: '#e74c3c', width: 2 }
+            };
+
+            const traceHumid = {
+                x: time,
+                y: plotData.map(d => d.humid),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Độ ẩm (%)',
+                yaxis: 'y2',
+                line: { color: '#3498db', width: 2 }
+            };
+
+            const traceWind = {
+                x: time,
+                y: plotData.map(d => d.wind),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Gió (m/s)',
+                yaxis: 'y3',
+                line: { color: '#1abc9c', width: 2, dash: 'dot' }
+            };
+
+            const tracePress = {
+                x: time,
+                y: plotData.map(d => d.press),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Áp suất (hPa)',
+                yaxis: 'y4',
+                line: { color: '#f1c40f', width: 2, dash: 'dash' }
+            };
+
+            Plotly.newPlot('chart-multi-line', [traceTemp, traceHumid, traceWind, tracePress], {
+                margin: { t: 10, b: 40, l: 50, r: 70 },
+                xaxis: { title: 'Thời gian' },
+                yaxis: { title: 'Nhiệt độ (°C)', side: 'left' },
+                yaxis2: {
+                    title: 'Độ ẩm (%)',
+                    overlaying: 'y',
+                    side: 'right'
+                },
+                yaxis3: {
+                    title: 'Gió (m/s)',
+                    overlaying: 'y',
+                    side: 'right',
+                    position: 0.95,
+                    showgrid: false
+                },
+                yaxis4: {
+                    title: 'Áp suất (hPa)',
+                    overlaying: 'y',
+                    side: 'right',
+                    position: 1.05,
+                    showgrid: false
+                },
+                legend: { orientation: 'h', y: -0.2 }
+            }, { responsive: true });
+
+            // Histogram nhiệt độ
+            const temps = plotData.map(d => d.temp);
+            Plotly.newPlot('chart-hist', [{
+                x: temps,
+                type: 'histogram',
+                marker: { color: '#ff9f43' }
+            }], { margin: { t: 10, b: 30 } }, { responsive: true });
+        }
+    </script>
+</body>
+
+</html>

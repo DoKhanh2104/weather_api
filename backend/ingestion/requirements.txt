@@ -1,0 +1,7 @@
+requests
+psycopg2-binary
+schedule
+pandas
+numpy
+fastapi
+uvicorn

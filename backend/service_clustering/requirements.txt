@@ -1,0 +1,4 @@
+psycopg2-binary
+schedule
+pandas
+scikit-learn
